@@ -1,6 +1,5 @@
 #include <stdio.h>
 #include <stdlib.h>
-#include <stdint.h>
 #include <assert.h>
 
 
@@ -8,14 +7,15 @@
 typedef struct {
     int rows;
     int cols;
-    int *data;
+    float *data;
 }mat_t;
 
 
 void print_mat(mat_t *mat){
+    assert(mat);
     for(int i=0;i<mat->rows;i++){
         for(int j=0;j<mat->cols;j++){
-            printf("%d ", mat->data[i*mat->cols+j]);
+            printf("%lf ", mat->data[i*mat->cols+j]);
         }
         printf("\n");
 
@@ -23,14 +23,14 @@ void print_mat(mat_t *mat){
 
 }
 
-mat_t *eye(int dim){
+mat_t *mat_eye(int dim){
 //creates an identity matrix on the heap of dimension dim and returns a pointer to it;
 
     mat_t *new=malloc(sizeof(mat_t));
     assert(new);
     new->cols=dim;
     new->rows=dim;
-    new->data=malloc(dim*dim*sizeof(int));
+    new->data=malloc(dim*dim*sizeof(float));
     assert(new->data);
 
 
@@ -51,7 +51,10 @@ mat_t *eye(int dim){
 
 mat_t *mat_mulalloc(mat_t *a, mat_t *b){
     //returns pointer to newly allocated matrix AB, or null if cannot be multiplied
-    if(a->cols != b->rows)return NULL;
+    if(a->cols != b->rows){
+        printf("invalid matrix sizes for multiplication");
+        return NULL;
+    }
 
     mat_t *c = malloc(sizeof(mat_t));
     assert(c);
@@ -61,17 +64,12 @@ mat_t *mat_mulalloc(mat_t *a, mat_t *b){
     assert(c->data);
 
     
-    for(int i=0; i<a->cols;i++){
-        for(int j=0;j<b->rows;j++){
-            
-            c->data[j*c->cols+i]=0;
-            
-            for(int k=0;k<a->cols;k++){
-                c->data[j*c->cols+i]+= (a->data[k*a->cols+i])*(b->data[j*b->cols+k]);
-                
+    for(int i=0; i<a->rows;i++){
+        for(int j=0;j<b->cols;j++){           
+            c->data[i*c->cols+j]=0.0;          
+                for(int k=0;k<a->cols;k++){
+                c->data[i*c->cols+j]+= (a->data[i*a->cols+k])*(b->data[k*b->cols+j]);               
             }
-            
-            
 
         }
     }
@@ -80,39 +78,87 @@ mat_t *mat_mulalloc(mat_t *a, mat_t *b){
 }
 
 
+void mat_mul(mat_t c, mat_t a, mat_t b){
+    //muls c=a*b, with local copies not pointers. 
+    //user must take care to have C correctly defined 
+
+    for(int i=0; i<a.rows;i++){
+        for(int j=0;j<b.cols;j++){           
+            c.data[i*c.cols+j]=0.0;          
+                for(int k=0;k<a.cols;k++){
+                c.data[i*c.cols+j]+= (a.data[i*a.cols+k])*(b.data[k*b.cols+j]);               
+            }
+
+        }
+    }
+
+
+}
+
+
+void mat_mul2(mat_t c, mat_t a, mat_t b){
+    //muls c=a*b, with local copies not pointers. 
+    //user must take care to have C correctly defined 
+    float avalue;
+    for(int i=0; i<a.rows;i++){
+        for(int t=0;t<b.cols;t++){
+            c.data[i*c.cols+t]=0;
+        }
+        for(int k=0;k<a.cols;k++){
+            avalue=a.data[i*a.cols+k];
+            for(int j=0;j<b.cols;j++){
+                c.data[i*c.cols+j]+= (avalue)*(b.data[k*b.cols+j]);
+            }
+        }
+}
+}
+
+
+
+
+mat_t *mat_create(int r, int c){
+    //allocates a mat to heap, or returns NULL if it cant
+
+    mat_t *new = malloc(sizeof(mat_t));
+    assert(new);
+    new->rows=r;
+    new->cols=c;
+
+    new->data=malloc(r*c*sizeof(double));
+    assert(new->data);
+
+    return new;
+}
+
+void mat_free(mat_t *m){
+    free(m->data);
+    free(m);
+}
+
+mat_t *zeros(int r, int c){
+    //allocates a 0 matrix of size r,c returns null if unsuccesfull
+
+    mat_t *new = malloc(sizeof(mat_t));
+    assert(new);
+    new->rows=r;
+    new->cols=c;
+
+    new->data=malloc(r*c*sizeof(double));
+
+    for(int i=0; i<(r*c);i++){
+        new->data[i]=0;
+    }
+
+
+}
+
+
+
+
+
+
 
 int main(void){
-
-mat_t a={.rows=2, .cols=2, .data=(int[]){1,2,3,4}};
-mat_t b={.rows=2, .cols=2, .data=(int[]){1,2,3,4}};
-
-mat_t cc={.rows=3, .cols=3, .data=(int[]){1,2,3,4,5,6,7,8,9}};
-
-mat_t d={.rows=2, .cols=4, .data=(int[]){1,2,3,4,5,6,7,8}};
-
-
-
-
-/*
-        for(int j=0;j<c.cols;j++){
-            printf("%d ", c.data[j*c.cols+2]); //prints third column
-        };
-
-        for(int j=0;j<c.cols;j++){
-            printf("%d ", c.data[2*c.cols+j]); //prints third row
-        };
-
-
-
-
-    printf("\n");
-*/
-
-
-
-
-mat_t *c = mat_mulalloc(&cc, &cc);
-print_mat(c);
 
 
 
