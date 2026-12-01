@@ -4,11 +4,24 @@
 
 
 
+
+
+
+
 typedef struct {
     int rows;
     int cols;
     float *data;
 }mat_t;
+
+
+static inline double mat_get(mat_t *m, int i, int j){
+    return m->data[i*m->cols+j];
+}
+
+static inline void mat_set(mat_t *m, int i, int j, int value){
+    m->data[i*m->cols + j]=value;
+}
 
 
 void print_mat(mat_t *mat){
@@ -118,13 +131,12 @@ void mat_mul2(mat_t c, mat_t a, mat_t b){
 
 mat_t *mat_create(int r, int c){
     //allocates a mat to heap, or returns NULL if it cant
-
     mat_t *new = malloc(sizeof(mat_t));
     assert(new);
     new->rows=r;
     new->cols=c;
 
-    new->data=malloc(r*c*sizeof(double));
+    new->data=malloc(r*c*sizeof(float));
     assert(new->data);
 
     return new;
@@ -143,10 +155,165 @@ mat_t *zeros(int r, int c){
     new->rows=r;
     new->cols=c;
 
-    new->data=malloc(r*c*sizeof(double));
+    new->data=malloc(r*c*sizeof(float));
+    assert(new->data);
 
     for(int i=0; i<(r*c);i++){
-        new->data[i]=0;
+        new->data[i]=0.0;
+    }
+
+    return new;
+}
+
+
+void mat_random_fill(mat_t *m,int max,int seed){
+    srand(seed);
+    int size=m->cols*m->rows;
+
+    for(int i=0;i<size;i++){
+        m->data[i]=(float)rand()/(float)RAND_MAX + rand()%max;
+    }
+}
+
+mat_t *mat_random_alloc(int r, int c,int max,int seed){
+    mat_t *new = malloc(sizeof(mat_t));
+    assert(new);
+    new->rows=r;
+    new->cols=c;
+    int size=r*c;
+    new->data=malloc(size*sizeof(float));
+    assert(new->data);
+
+    srand(seed);
+
+    for(int i=0;i<size;i++){
+        new->data[i]=(float)rand()/(float)RAND_MAX + rand()%max;
+    }
+
+    return new;
+
+}
+
+void mat_copy(mat_t dst, mat_t src){
+    dst.rows=src.rows;
+    dst.cols=src.cols;
+
+    for(int i=0; i<(src.rows*src.cols);i++){
+        dst.data[i]=src.data[i];
+    }
+}
+
+mat_t *mat_clone(mat_t *src){
+    mat_t *new = malloc(sizeof(mat_t));
+    assert(new);
+    new->rows=src->rows;
+    new->cols=src->cols;
+    int size=src->rows*src->cols;
+    new->data=malloc(size*sizeof(float));
+    assert(new->data);
+ 
+    for(int i=0; i<(src->rows*src->cols);i++){
+        new->data[i]=src->data[i];
+    }
+
+    return new;
+
+}
+
+
+void mat_add(mat_t c,mat_t a, mat_t b){
+    //c=a+b
+    //user must take care that a,b,c are properly defined
+    int size=a.rows*a.cols;
+
+    for(int i=0;i<size;i++){
+        c.data[i]=a.data[i]+b.data[i];
+    }
+
+}
+
+void mat_sub(mat_t c,mat_t a, mat_t b){
+    //c=a-b
+    //user must take care that a,b,c are properly defined
+    int size=a.rows*a.cols;
+
+    for(int i=0;i<size;i++){
+        c.data[i]=a.data[i]-b.data[i];
+    }
+
+}
+
+mat_t *mat_add_alloc(mat_t *a, mat_t *b){
+
+    if(a->rows != b->rows || a->cols != b->cols){
+        return NULL;
+    }
+
+    mat_t *new = malloc(sizeof(mat_t));
+    assert(new);
+    new->rows=a->rows;
+    new->cols=a->cols;
+    int size=a->rows*a->cols;
+    new->data=malloc(size*sizeof(float));
+    assert(new->data);
+
+    for(int i=0;i<size;i++){
+        new->data[i]=a->data[i]+b->data[i];
+    }
+
+    return new;
+}
+
+mat_t *mat_sub_alloc(mat_t *a, mat_t *b){
+
+    if(a->rows != b->rows || a->cols != b->cols){
+        return NULL;
+    }
+
+    mat_t *new = malloc(sizeof(mat_t));
+    assert(new);
+    new->rows=a->rows;
+    new->cols=a->cols;
+    int size=a->rows*a->cols;
+    new->data=malloc(size*sizeof(float));
+    assert(new->data);
+
+    for(int i=0;i<size;i++){
+        new->data[i]=a->data[i]-b->data[i];
+    }
+
+    return new;
+}
+
+
+void mat_scale(float s, mat_t *m){
+    //scales m by s.
+
+    int size=m->cols*m->rows;
+
+    for(int i=0; i<size;i++){
+        m->data[i]*=s;
+    }
+        
+
+}
+
+void mat_transpose(mat_t *m){
+    mat_t temp;
+    temp.rows=m->cols;
+    temp.cols=m->rows;
+
+    for(int i=0;i<m->rows;i++){
+        for(int j=0;j<m->cols;j++){
+            temp.data[j*temp.cols+i]=m->data[i*m->cols+j];
+        }
+    }
+
+    m->cols=temp.cols;
+    m->rows=temp.rows;
+
+    for(int i=0;i<temp.cols*temp.rows;i++){
+        m->data[i]=temp.data[i];
     }
 
 
@@ -154,14 +321,19 @@ mat_t *zeros(int r, int c){
 
 
 
-
-
-
-
 int main(void){
+    mat_t m={.rows=4,.cols=3,.data=(float[]){1,2,3,4,1,2,3,4,1,2,3,4}};
+    mat_random_fill(&m,5,123123);
+    print_mat(&m);
+    mat_scale(-1, &m);
+    print_mat(&m);
+
+    mat_transpose(&m);
+    printf("\n");
+    print_mat(&m);
 
 
-
+    
 
 
 return 0;
